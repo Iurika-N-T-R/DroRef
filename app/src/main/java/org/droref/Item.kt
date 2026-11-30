@@ -223,12 +223,18 @@ fun imageSize(f: File) = bounds(BitmapFactory.Options().apply { inJustDecodeBoun
 fun imageSize(b: ByteArray) = bounds(BitmapFactory.Options().apply { inJustDecodeBounds = true }.also { BitmapFactory.decodeByteArray(b, 0, b.size, it) })
 fun imageMime(f: File): String? = BitmapFactory.Options().apply { inJustDecodeBounds = true }.also { BitmapFactory.decodeFile(f.path, it) }.outMimeType
 
-/** Decodes with power-of-two downsampling so the longest side is at most about [maxSide]. */
-fun decode(f: File, maxSide: Int): Bitmap? {
+/** Decodes with power-of-two downsampling: the longest side stays at least [maxSide] (when the file has it), under twice that.
+ *  [exact] then scales down to [maxSide]: what stays in memory is up to 4x smaller (the board); exports keep the pixels. */
+fun decode(f: File, maxSide: Int, exact: Boolean = false): Bitmap? {
     val (w, h) = imageSize(f) ?: return null
     var n = 1
     while (max(w, h) / (n * 2) >= maxSide) n *= 2
-    return runCatching { BitmapFactory.decodeFile(f.path, BitmapFactory.Options().apply { inSampleSize = n }) }.getOrNull()
+    val side = max(w, h) / n
+    val o = BitmapFactory.Options().apply {
+        inSampleSize = n
+        if (exact && side > maxSide) { inScaled = true; inDensity = side; inTargetDensity = maxSide }
+    }
+    return runCatching { BitmapFactory.decodeFile(f.path, o)?.apply { density = Bitmap.DENSITY_NONE } }.getOrNull()
 }
 
 /** Distance from (px, py) to a polyline. */

@@ -1075,8 +1075,8 @@ class BoardView(ctx: Context, scene: Scene, val floating: Boolean = false) : Vie
             val video = it.type == VIDEO
             loader.execute {
                 // ponytail: one cached size per image (the quality setting); add tiles if deep zoom needs more
-                val b = if (video) videoFrame(f) else decode(f, Prefs.quality)
-                post { if (b != null) bitmaps[key] = b; invalidate() }
+                val b = if (video) videoFrame(f) else decode(f, Prefs.quality, exact = true)
+                post { if (b != null && key in loading) bitmaps[key] = b; invalidate() } // not if the scene changed meanwhile
             }
         }
         return null
@@ -1089,8 +1089,9 @@ class BoardView(ctx: Context, scene: Scene, val floating: Boolean = false) : Vie
         if (have?.first == s) return have.second
         val p = Simp.parse(s) ?: return src
         if (simpling.add(key)) loader.execute {
-            val b = simplify(src, p)
-            post { simpling.remove(key); simple[key] = s to b; invalidate() }
+            // out of memory: this image shows unfiltered (until the settings change) rather than closing the app
+            val b = try { simplify(src, p) } catch (e: OutOfMemoryError) { android.util.Log.w("DroRef", "filter", e); src }
+            post { if (simpling.remove(key)) simple[key] = s to b; invalidate() }
         }
         return have?.second ?: src
     }

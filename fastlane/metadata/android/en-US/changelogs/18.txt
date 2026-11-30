@@ -1,0 +1,1 @@
+Uses much less memory on boards with large photos: they load at the size set in Image quality in memory. Exports keep full quality. A filter that runs out of memory leaves its image unfiltered instead of closing the app.
