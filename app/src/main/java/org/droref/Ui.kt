@@ -247,6 +247,11 @@ class Slider(ctx: Context, start: Float, private val f: (Float) -> Unit, private
         p.style = Paint.Style.FILL
     }
 
+    /** Later, not now: [onRelease] may rebuild the parent, and removing this view mid-touch sends it a CANCEL, which
+     *  would rebuild again inside the removal and leave null children (crash at the next draw). */
+    private val released = Runnable { onRelease() }
+    private fun release() { removeCallbacks(released); post(released) }
+
     override fun onTouchEvent(e: MotionEvent): Boolean {
         if (!isEnabled) return false
         val x0 = r + dp; val x1 = width - r - dp
@@ -256,7 +261,7 @@ class Slider(ctx: Context, start: Float, private val f: (Float) -> Unit, private
                 value = (e.x - x0) / (x1 - x0)
                 f(value)
             }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> onRelease()
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> release()
         }
         return true
     }
@@ -271,7 +276,7 @@ class Slider(ctx: Context, start: Float, private val f: (Float) -> Unit, private
 
     override fun performAccessibilityAction(action: Int, args: Bundle?): Boolean {
         val step = when (action) { AccessibilityNodeInfo.ACTION_SCROLL_FORWARD -> 0.05f; AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD -> -0.05f; else -> return super.performAccessibilityAction(action, args) }
-        value += step; f(value); onRelease()
+        value += step; f(value); release()
         return true
     }
 }

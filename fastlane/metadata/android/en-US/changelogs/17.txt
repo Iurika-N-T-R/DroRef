@@ -1,0 +1,1 @@
+Fixes a crash when letting go of a slider in the filter panel (detail, blur, flat shapes, values).
